@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics — Smart Beneficiary Identification System</title>
+  <meta name="description" content="Live analytics and impact metrics for the Smart Beneficiary Identification System.">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    .main-content { padding: 1.75rem; }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<div class="app-shell">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <a href="/" class="sidebar-brand">
+      <div class="brand-logo">🏛️</div>
+      <div>
+        <span class="brand-name">SBIS</span>
+        <span class="brand-sub">Admin Portal</span>
+      </div>
+    </a>
+
+    <nav>
+      <ul class="sidebar-nav">
+        <li class="sidebar-section-label">Main</li>
+        <li>
+          <a href="/admin">
+            <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M3 12h18M3 17h18"/>
+            </svg>
+            Dashboard
+          </a>
+        </li>
+        <li>
+          <a href="/analytics" class="active">
+            <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6m6 0V9a2 2 0 012-2h2a2 2 0 012 2v10m6 0V5a2 2 0 00-2-2h-2a2 2 0 00-2 2v14M3 19h18"/>
+            </svg>
+            Analytics
+          </a>
+        </li>
+        <li class="sidebar-section-label" style="margin-top:0.5rem">Actions</li>
+        <li>
+          <a href="#" onclick="exportCSVLink();return false">
+            <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+            </svg>
+            Export CSV
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="logout()" title="Click to logout">
+        <div class="user-avatar">👤</div>
+        <div class="user-info">
+          <div class="user-name" id="side-username">Admin</div>
+          <div class="user-role">System Administrator</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main area ───────────────────────────────────────────── -->
+  <div class="main-area">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <span class="topbar-title">System Analytics</span>
+      <div class="topbar-actions">
+        <span class="topbar-badge">Admin Mode</span>
+        <button onclick="logout()" class="btn btn-ghost btn-sm">Logout</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:1.5rem" id="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-icon-blue">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </div>
+          <div class="kpi-body"><div class="kpi-number" id="a-total">–</div><div class="kpi-label">Total Applications</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-icon-green">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="kpi-body"><div class="kpi-number" id="a-eligible" style="color:var(--success)">–</div><div class="kpi-label">Eligible</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-icon-red">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <div class="kpi-body"><div class="kpi-number" id="a-fraud" style="color:var(--danger)">–</div><div class="kpi-label">Fraud Flagged</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-icon-blue">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6m6 0V9a2 2 0 012-2h2a2 2 0 012 2v10m6 0V5a2 2 0 00-2-2h-2a2 2 0 00-2 2v14M3 19h18"/></svg>
+          </div>
+          <div class="kpi-body"><div class="kpi-number" id="a-avgscore">–</div><div class="kpi-label">Avg Score</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-icon-blue">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <div class="kpi-body"><div class="kpi-number" id="a-users">–</div><div class="kpi-label">Registered Users</div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon kpi-icon-amber">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div class="kpi-body"><div class="kpi-number" id="a-fraudpct" style="color:var(--warning)">–</div><div class="kpi-label">Fraud Rate %</div></div>
+        </div>
+      </div>
+
+      <!-- Insights -->
+      <div class="card mb-3" id="insights-card">
+        <h3 style="margin-bottom:1rem">Key Insights</h3>
+        <ul class="insights-list" id="insights-list">
+          <li class="insight-item">Loading insights…</li>
+        </ul>
+      </div>
+
+      <!-- Charts grid -->
+      <div class="charts-grid">
+
+        <!-- Doughnut: Status distribution -->
+        <div class="card">
+          <div class="chart-title">Status Distribution</div>
+          <div class="chart-container">
+            <canvas id="chart-status"></canvas>
+          </div>
+        </div>
+
+        <!-- Doughnut: Urban vs Rural -->
+        <div class="card">
+          <div class="chart-title">Urban vs Rural Applicants</div>
+          <div class="chart-container">
+            <canvas id="chart-location"></canvas>
+          </div>
+        </div>
+
+        <!-- Bar: Score distribution -->
+        <div class="card">
+          <div class="chart-title">Score Distribution</div>
+          <div class="chart-container">
+            <canvas id="chart-scores"></canvas>
+          </div>
+        </div>
+
+        <!-- Line: 7-day trend -->
+        <div class="card">
+          <div class="chart-title">7-Day Application Trend</div>
+          <div class="chart-container">
+            <canvas id="chart-trend"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Fraud breakdown -->
+      <div class="card mt-3">
+        <div class="chart-title">Fraud vs Clean Applications</div>
+        <div class="chart-container" style="height:180px">
+          <canvas id="chart-fraud"></canvas>
+        </div>
+      </div>
+
+    </div><!-- /main-content -->
+  </div><!-- /main-area -->
+</div><!-- /app-shell -->
+
+<script src="/static/js/auth.js"></script>
+<script>
+  const admin = requireLogin("admin");
+  if (admin) document.getElementById("side-username").textContent = admin.name;
+
+  // ── Chart.js global defaults (light theme) ──────────────────
+  Chart.defaults.color = "#64748B";
+  Chart.defaults.borderColor = "rgba(226,232,240,1)";
+  Chart.defaults.font.family = "Inter, sans-serif";
+
+  const PALETTE = {
+    eligible:    "#4CAF84",
+    not:         "#FF4D6A",
+    review:      "#FFA726",
+    approved:    "#00D4AA",
+    rejected:    "#FF6B8A",
+    pending:     "#6C63FF",
+    fraud:       "#FF4D6A",
+    clean:       "#4CAF84",
+    rural:       "#00D4AA",
+    urban:       "#6C63FF"
+  };
+
+  let charts = {};
+
+  function destroyChart(id) {
+    if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  }
+
+  async function loadAnalytics() {
+    const { ok, data } = await apiCall("GET", "/api/analytics");
+    if (!ok) return;
+
+    // KPIs — animate counters
+    animateCount(document.getElementById("a-total"),    data.total);
+    animateCount(document.getElementById("a-eligible"), data.eligible);
+    animateCount(document.getElementById("a-fraud"),    data.fraud_flagged);
+    animateCount(document.getElementById("a-avgscore"), data.avg_score);
+    animateCount(document.getElementById("a-users"),    data.total_users);
+    // fraud percent with % suffix added after animation
+    const fpEl = document.getElementById("a-fraudpct");
+    animateCount({ textContent: 0, set textContent(v) { fpEl.textContent = v + "%"; } }, data.fraud_percent);
+
+    // Insights
+    document.getElementById("insights-list").innerHTML =
+      (data.insights || []).map(i =>
+        `<li class="insight-item">${i}</li>`).join("") ||
+      `<li class="insight-item">No insights yet.</li>`;
+
+    // ── Status Doughnut ─────────────────────────────────────────
+    destroyChart("status");
+    charts["status"] = new Chart(document.getElementById("chart-status"), {
+      type: "doughnut",
+      data: {
+        labels: ["Eligible","Not Eligible","Under Review","Approved","Rejected"],
+        datasets: [{
+          data: [data.eligible, data.not_eligible, data.under_review, data.approved, data.rejected],
+          backgroundColor: [
+            PALETTE.eligible, PALETTE.not, PALETTE.review, PALETTE.approved, PALETTE.rejected
+          ],
+          borderWidth: 2,
+          borderColor: "#FFFFFF"
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "right", labels: { usePointStyle: true, padding: 16, font:{size:12} } }
+        },
+        cutout: "65%"
+      }
+    });
+
+    // ── Location Doughnut ───────────────────────────────────────
+    destroyChart("location");
+    charts["location"] = new Chart(document.getElementById("chart-location"), {
+      type: "doughnut",
+      data: {
+        labels: ["Rural", "Urban"],
+        datasets: [{
+          data: [data.rural_count, data.urban_count],
+          backgroundColor: [PALETTE.rural, PALETTE.urban],
+          borderWidth: 2, borderColor: "#FFFFFF"
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: "right", labels: { usePointStyle: true, padding: 16, font:{size:12} } } },
+        cutout: "65%"
+      }
+    });
+
+    // ── Score Bar ───────────────────────────────────────────────
+    const buckets = data.score_buckets;
+    destroyChart("scores");
+    charts["scores"] = new Chart(document.getElementById("chart-scores"), {
+      type: "bar",
+      data: {
+        labels: Object.keys(buckets),
+        datasets: [{
+          label: "Applications",
+          data: Object.values(buckets),
+          backgroundColor: ["rgba(108,99,255,0.7)","rgba(108,99,255,0.6)","rgba(255,167,38,0.7)","rgba(0,212,170,0.7)","rgba(76,175,132,0.8)"],
+          borderRadius: 6,
+          borderSkipped: false
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { grid: { color:"rgba(226,232,240,0.8)" }, ticks: { stepSize: 1 } }
+        }
+      }
+    });
+
+    // ── Trend Line ──────────────────────────────────────────────
+    const trend = data.trend || [];
+    destroyChart("trend");
+    charts["trend"] = new Chart(document.getElementById("chart-trend"), {
+      type: "line",
+      data: {
+        labels: trend.map(d => {
+          const dt = new Date(d.date);
+          return dt.toLocaleDateString("en-IN",{month:"short",day:"numeric"});
+        }),
+        datasets: [{
+          label: "Applications",
+          data: trend.map(d => d.count),
+          borderColor: "#6C63FF",
+          backgroundColor: "rgba(108,99,255,0.12)",
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: "#6C63FF",
+          pointRadius: 4,
+          pointHoverRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { grid: { color:"rgba(226,232,240,0.8)" }, ticks: { stepSize: 1 } }
+        }
+      }
+    });
+
+    // ── Fraud horizontal bar ────────────────────────────────────
+    destroyChart("fraud");
+    charts["fraud"] = new Chart(document.getElementById("chart-fraud"), {
+      type: "bar",
+      data: {
+        labels: ["Fraud Flagged", "Clean Applications"],
+        datasets: [{
+          data: [data.fraud_flagged, data.total - data.fraud_flagged],
+          backgroundColor: [PALETTE.fraud, PALETTE.clean],
+          borderRadius: 8,
+          borderSkipped: false
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color:"rgba(226,232,240,0.8)" } },
+          y: { grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // Stub so the sidebar Export CSV link doesn't break
+  function exportCSVLink() {
+    showToast("Export is available from the Dashboard.", "info");
+  }
+
+  loadAnalytics();
+  // Auto-refresh every 30 seconds
+  setInterval(loadAnalytics, 30000);
+</script>
+</body>
+</html>
